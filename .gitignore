@@ -4,3 +4,4 @@ __pycache__/
 yidu/data/
 相似帧分析结果/
 ffmpeg.exe
+yidu/model/

@@ -94,7 +94,7 @@ def select():
 
 from tkinter import ttk
 root=tk.Tk()
-root.title('译读 · 独立互译版')
+root.title('译读 · 本地互译版')
 root.attributes('-topmost',True)
 bg='#162331'
 root.configure(bg=bg)
@@ -167,23 +167,27 @@ def lock(flag):
  global busy
  busy=flag
  for t in buttons+[source]:t.configure(state='disabled' if flag else 'normal')
- for t in [choice,target]:t.configure(state='disabled' if flag else 'readonly')
+ for t in [choice,target,mode]:t.configure(state='disabled' if flag else 'readonly')
 def finish(text,a,b,result,detected,err):
  global last
  lock(False)
  if text:put(source,text)
  put(output,result)
  last=None if err else (text,a,b,detected)
- status.set(err or (detected+'  →  '+b))
-def work(im,text,a,b):
+ status.set(err or (mode.get()+'  ·  '+detected+'  →  '+b))
+def work(im,text,a,b,local):
  result=err=''
  detected=a
  try:
   if im is not None:text=read(im,a)
-  result,detected=translate(text,a,b)
+  if local:
+   import offline
+   result,detected=offline.translate(text,a,b)
+  else:
+   result,detected=translate(text,a,b)
   if not result:err='未收到译文，请重试'
  except requests.RequestException:err='翻译服务连接失败，请重试'
- except Exception as e:err='处理失败，请确认源语言或重新框选'
+ except Exception as e:err=('本地处理失败，未联网。请检查模型或重新框选' if local else '处理失败，请确认源语言或重新框选')
  root.after(0,finish,text,a,b,result,detected,err)
 def start(im=None):
  if busy:return
@@ -195,7 +199,7 @@ def start(im=None):
  put(output,'')
  lock(True)
  status.set('正在识别并翻译…' if im is not None else '正在翻译…')
- threading.Thread(target=work,args=(im,text,choice.get(),target.get()),daemon=True).start()
+ threading.Thread(target=work,args=(im,text,choice.get(),target.get(),mode.current()==0),daemon=True).start()
 def grab(rect):
  try:im=ImageGrab.grab(bbox=rect,all_screens=True)
  except Exception:
@@ -203,6 +207,14 @@ def grab(rect):
   return
  finally:root.deiconify()
  start(im)
+head=row()
+mode=combo(head,['本地离线','Google 在线'],0)
+notice=tk.StringVar(value='文字与截图均留在本机')
+def on_mode(e):
+ notice.set('文字与截图均留在本机' if mode.current()==0 else '将向 Google 发送待翻译文字')
+ status.set('已切换至'+mode.get()+'，请点击翻译')
+mode.bind('<<ComboboxSelected>>',on_mode)
+tk.Label(head,textvariable=notice,bg=bg,fg='#8ed6ff',font=font).pack(side='right',padx=5)
 bar=row()
 choice=combo(bar,list(langs),0)
 button(bar,'⇄ 交换',swap)
@@ -216,7 +228,7 @@ button(controls,'翻译',start,True)
 button(controls,'复制译文',copy)
 output=field('#1c3042')
 status=tk.StringVar(value='上方输入原文，或点击框选。右键可取消框选')
-for opts,color in [({'textvariable':status},'#8ed6ff'),({'text':'截图在本机识别，文字交给 Google 翻译'},'#9db4c8')]:
+for opts,color in [({'textvariable':status},'#8ed6ff'),({'text':'本地模型 NLLB-200 · 仅限非商业用途'},'#9db4c8')]:
  tk.Label(root,**opts,bg=bg,fg=color,font=('Microsoft YaHei UI',9),anchor='w').pack(fill='x',padx=16,pady=2)
 root.update_idletasks()
 root.minsize(max(450,root.winfo_reqwidth()+6),root.winfo_reqheight())
