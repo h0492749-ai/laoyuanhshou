@@ -94,7 +94,7 @@ def select():
 
 from tkinter import ttk
 root=tk.Tk()
-root.title('Steam 译读 · 独立互译版')
+root.title('译读 · 独立互译版')
 root.attributes('-topmost',True)
 bg='#162331'
 root.configure(bg=bg)

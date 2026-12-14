@@ -1,6 +1,6 @@
 .venv/
 __pycache__/
 *.pyc
-steam-translator/data/
+yidu/data/
 相似帧分析结果/
 ffmpeg.exe

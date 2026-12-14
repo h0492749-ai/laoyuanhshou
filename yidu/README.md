@@ -1,6 +1,6 @@
-# Steam 译读 v3 · 独立互译版
+# 译读 v3 · 独立互译版
 
-适用于 Windows 的独立置顶窗口，无需安装 Steam，不注册全局快捷键。
+适用于 Windows 的独立置顶窗口，不注册全局快捷键。
 
 1. 安装 64 位 Python 3.12，勾选 Tk 和 Add Python to PATH。
 2. 解压整个项目到可写目录，双击 start.cmd。首次运行会建立虚拟环境，安装依赖并从 [Tesseract](https://github.com/tesseract-ocr/tessdata_fast) 下载 28 个语言包，逐个校验 SHA-256。下载中断可重新启动。

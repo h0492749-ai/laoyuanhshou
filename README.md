@@ -5,7 +5,7 @@
 
 | 工具 | 功能 |
 | --- | --- |
-| [Steam 译读 v3](steam-translator/) | 独立浮窗，鼠标框选、输入或粘贴文字，支持 28 种语言互译 |
+| [译读 v3](yidu/) | 独立浮窗，鼠标框选、输入或粘贴文字，支持 28 种语言互译 |
 | [相似帧筛选器 v1](frame-viewer/) | 逐帧查看本地视频，折叠相似画面，选取代表帧，导出 CSV |
 
 点击页面上方的 **Code → Download ZIP**，解压后进入对应目录，按其中的 README 安装并运行 `start.cmd`。建议使用 Windows 64 位 Python 3.12。视频工具还需要 FFmpeg。
