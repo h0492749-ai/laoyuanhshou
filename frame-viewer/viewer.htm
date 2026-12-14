@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><title>开场 CG · 相似帧查看器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101219;color:#eef0fa;font:15px/1.55 system-ui}header{position:sticky;top:0;background:#191c26;z-index:1;padding:14px 3%;border-bottom:1px solid #333748}strong{font-size:19px}span,small{color:#acb6cb;font-size:13px}nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:10px 0}button,input,select{font:inherit;color:inherit;background:#282d3d;border:1px solid #42495b;border-radius:7px;padding:5px 10px;cursor:pointer}button:hover,select:hover{border-color:#8adccc}.on{background:#96ebd6;color:#101922}main{padding:18px 3%;display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:14px}main button{overflow:hidden;padding:0;text-align:left;background:#1b1f2b;display:flex;flex-direction:column}img{width:100%;display:block;max-height:280px;object-fit:contain;background:#0e1017}b,small{display:block;padding:5px 10px}b{font-size:14px}small{padding-top:0}.替换{color:#ff8ca3}.待核{color:#ffce77}.保留{color:#91e4d4}dialog{background:#1b1f2b;color:white;width:min(940px,94vw);border:1px solid #434960;border-radius:12px}dialog::backdrop{background:#000c}#pair{display:flex;gap:8px}#pair div{flex:1;min-width:0}#pair img{max-height:52vh;object-fit:contain}#strip{display:flex;gap:6px;overflow:auto;padding:8px 0}#strip button{min-width:100px;padding:3px}#strip img{width:100%}input{width:105px}summary{cursor:pointer;color:#adb7cc;font-size:13px}
+</style>
+<header><strong>相似帧查看器</strong>　<span>VIDEOINFO</span>
+<nav id="modes"></nav><nav>组内相似度 &gt; <select id="threshold"><option>90</option><option>95</option><option>98</option><option>99</option></select>%　<select hidden id="tag"><option>全部标记</option><option>替换</option><option>待核</option><option>保留</option></select>　<input type=number id="num" min=FIRSTNUM max=LASTNUM  value=FIRSTNUM><button id="jump">跳至帧</button><span id="stats"></span></nav>
+<details><summary>分组方法与快捷键</summary>按 320 × 180 缩略图计算分块结构相似度并计入色差，本卷跨时间比较，组内任意两帧均超过阈值。代表帧取组内平均相似度最高者。相似帧可能仍有局部动作差异。点击卡片查看组员，← → 按原时间线逐帧，Esc 关闭。</details></header>
+<main id="cards"></main><dialog id="box"><nav><strong id="title"></strong><button onclick="step(-1)">← 上一帧</button><button onclick="step(1)">下一帧 →</button><button onclick="box.close()">关闭</button></nav><div id="pair"></div><p id="desc"></p><div id="strip"></div></dialog>
+<script>
+const [rows,sets,pics]=DATAHERE;
+const el=id=>document.getElementById(id),box=el('box'),num=el('num');
+let mode=0,cur=0,map=[],groups;
+const pic=i=>'<img loading="lazy" src="data:image/jpeg;base64,'+pics[i]+'">',id=i=>'#'+rows[i][0];
+function draw(){
+ groups=sets[el('threshold').value];const tag=el('tag').value,ok=i=>tag=='全部标记'||rows[i][3]==tag;
+ const cards=el('cards');cards.replaceChildren();let items=[],total=0;
+ groups.forEach(([a,r,m],n)=>{
+ a.forEach(i=>map[i]=n);let q=a.filter(ok);if(!q.length||mode==1&&a.length==1||mode==2&&a.length>1)return;
+ total+=q.length;items.push(...(mode==3?q:[ok(r)?r:q[0]]))});
+ items.sort((a,b)=>a-b).forEach(i=>{let [a,r,m]=groups[map[i]],b=document.createElement('button'),v=rows[i];
+ b.innerHTML=pic(i)+'<b class="'+v[3]+'">'+id(i)+'　'+v[3]+'　'+v[2]+'</b><small>G'+String(map[i]+1).padStart(3,'0')+' · '+(a.length==1?'单帧':a.length+' 帧 · 最低 '+m+'%')+'</small><small>'+v[4]+'</small>';b.onclick=()=>show(i);cards.append(b)});
+ el('stats').textContent='显示 '+items.length+' 张　/　涵盖 '+total+' 帧';
+ [...el('modes').children].forEach((b,i)=>b.className=i==mode?'on':'');window.scrollTo(0,0)}
+function show(i){if(!rows[i])return;cur=i;num.value=i+FIRSTNUM;let [a,r,m]=groups[map[i]],v=rows[i];
+ el('title').textContent=id(i)+'　G'+String(map[i]+1).padStart(3,'0')+' · '+a.length+' 帧';
+ el('pair').innerHTML='<div>'+pic(i)+'当前 '+id(i)+'</div>'+(i==r?'':'<div>'+pic(r)+'代表帧 '+id(r)+'</div>');
+ el('desc').textContent=v[2]+'　'+v[3]+' · '+v[4]+(a.length>1?'　组内最低 '+m+'%':'');
+ let strip=el('strip');strip.replaceChildren();a.forEach(j=>{let b=document.createElement('button');b.innerHTML=pic(j)+id(j)+(j==r?' ★':'');b.className=i==j?'on':'';b.onclick=()=>show(j);strip.append(b)});
+ if(!box.open)box.showModal();strip.querySelector('.on').scrollIntoView({block:'nearest',inline:'center'})}
+function step(d){show(cur+d)}
+document.onkeydown=e=>{if(box.open&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key=='ArrowLeft'?-1:1)}};
+el('jump').onclick=()=>show(+num.value-FIRSTNUM);num.onkeydown=e=>{if(e.key=='Enter')el('jump').click()};
+['折叠相似帧','只看重复组','只看单帧','全部展开'].forEach((t,i)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{mode=i;draw()};el('modes').append(b)});
+el('threshold').onchange=el('tag').onchange=draw;draw()
+</script></html>
